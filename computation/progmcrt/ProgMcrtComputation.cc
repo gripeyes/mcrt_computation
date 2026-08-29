@@ -322,6 +322,13 @@ ProgMcrtComputation::onStart()
                       // send progressiveFrame message which only store statistical info
                       send(msg, arras4::api::withSource(source));
                       if (mCredit > 0) mCredit--;
+                      // Scene updates may be deferred while MCRT coordinates a forced frame
+                      // start. Once the framebuffer stops changing, this stats-only path is
+                      // the only send callback that runs, so it must also release deferred
+                      // updates or an IPR edit can remain queued forever.
+                      if (mOnMessageCache) {
+                          processDeferredMessage();
+                      }
                   }
                   ); // construct primary renderContextDriver
 
