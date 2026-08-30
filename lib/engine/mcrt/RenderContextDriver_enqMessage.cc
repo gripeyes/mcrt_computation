@@ -59,12 +59,6 @@ RenderContextDriver::enqRdlMessage(const arras4::api::Message &msg,
     }
     // Finally, add the message. If it's a normal delta update message, queue it normally
     mMcrtUpdates.push_back(shPtr);
-    ARRAS_LOG_INFO("Queued RDLMessage syncId:%u forceReload:%d queueSize:%zu renderCounter:%d lastSnapshot:%d",
-                   rdlMsg->mSyncId,
-                   static_cast<int>(rdlMsg->mForceReload),
-                   mMcrtUpdates.size(),
-                   mRenderCounter,
-                   mRenderCounterLastSnapshot);
 }
 
 void    
@@ -300,10 +294,6 @@ RenderContextDriver::processRdlMessage(const MessageContentConstPtr &msg,
     scene_rdl2::rdl2::SceneContext *sceneContextBackup = getSceneContextBackup();
 
     mcrt::RDLMessage::ConstPtr rdlMsg = std::static_pointer_cast<const mcrt::RDLMessage>(msg);
-
-    ARRAS_LOG_INFO("Processing RDLMessage syncId:%u forceReload:%d",
-                   rdlMsg->mSyncId,
-                   static_cast<int>(rdlMsg->mForceReload));
 
 #   ifdef DEBUG_MSG_PROCESS
     std::cerr << ">> RenderContextDriver_enqMessage.cc processRdlMessage() syncId:" << rdlMsg->mSyncId << '\n';
