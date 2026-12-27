@@ -451,9 +451,10 @@ RenderContextDriver::sendProgressiveFrameMessage(const bool directToClient,
         mFbSender.fbReset();
         status = mcrt::BaseFrame::STARTED;
         mBeforeInitialSnapshot = false;
-    }
-    if (mRenderContext->isFrameRendering() &&
-        (mRenderContext->isFrameComplete() || mRenderContext->isFrameCompleteAtPassBoundary())) {
+        // The receiver needs STARTED even if rendering is already complete.
+        // onIdle schedules the final snapshot while mSentCompleteFrame is false.
+    } else if (mRenderContext->isFrameRendering() &&
+               (mRenderContext->isFrameComplete() || mRenderContext->isFrameCompleteAtPassBoundary())) {
         status = mcrt::BaseFrame::FINISHED;
         mSentCompleteFrame = true;
         sentLastData = true;
