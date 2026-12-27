@@ -3,6 +3,8 @@
 
 #include "RenderContextDriver.h"
 
+#include <arras4_log/LocalTrace.h>
+
 #include <stdexcept>
 
 #include <arras4_log/Logger.h> // ARRAS_LOG_INFO
@@ -33,6 +35,12 @@ RenderContextDriver::enqRdlMessage(const arras4::api::Message &msg,
     mcrt::RDLMessage::ConstPtr rdlMsg = msg.contentAs<mcrt::RDLMessage>();
     if (!rdlMsg) {
         return;                 // not a rdl message -> exit
+    }
+
+    if (const char* trace = arras4::log::localTrace::path()) {
+        arras4::log::localTrace::event(trace, "worker_receive",
+                                       std::getenv("MOONRAY_VIEWPORT_TRACE_SESSION"),
+                                       rdlMsg->mSyncId, arras4::log::localTrace::now());
     }
 
     mMessageHistory.setReceiveData(rdlMsg->mSyncId);

@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "RenderContextDriver.h"
 
+#include <arras4_log/LocalTrace.h>
+
 #include <arras4_log/Logger.h> // ARRAS_LOG_INFO
 #include <mcrt_computation/common/mcrt_logging/TimeStampDebugMsg.h>
 #include <mcrt_dataio/share/util/BandwidthTracker.h>
@@ -675,6 +677,13 @@ RenderContextDriver::sendProgressiveFrameMessage(const bool directToClient,
 
     //------------------------------
 
+    if (status == mcrt::BaseFrame::STARTED) {
+        if (const char* trace = arras4::log::localTrace::path()) {
+            arras4::log::localTrace::event(trace, "first_snapshot",
+                                           std::getenv("MOONRAY_VIEWPORT_TRACE_SESSION"),
+                                           mSyncId, arras4::log::localTrace::now());
+        }
+    }
     callBackSend(frameMsg, mSource);
     if (mFeedbackActiveRuntime || mProgressiveFrameRecMode) {
         mSentImageCache.enqueueMessage(frameMsg);

@@ -1,6 +1,8 @@
 // Copyright 2023-2025 DreamWorks Animation LLC
 // SPDX-License-Identifier: Apache-2.0
 #include "RenderContextDriver.h"
+
+#include <arras4_log/LocalTrace.h>
 #include "RenderContextDestructionManager.h"
 
 #include <mcrt_computation/common/mcrt_logging/McrtLogging.h>
@@ -260,7 +262,14 @@ RenderContextDriver::renderPrepMain()
     //------------------------------
     // startFrame
     //------------------------------
+    namespace trace = arras4::log::localTrace;
+    const char* traceFile = trace::path();
+    const char* session = traceFile ? std::getenv("MOONRAY_VIEWPORT_TRACE_SESSION") : nullptr;
+    if (traceFile) trace::event(traceFile, "prep_begin", session, mSyncId, trace::now());
     moonray::rndr::RenderContext::RP_RESULT flag = mRenderContext->startFrame(simulationMode);
+    if (traceFile && flag == moonray::rndr::RenderContext::RP_RESULT::FINISHED) {
+        trace::event(traceFile, "prep_end", session, mSyncId, trace::now());
+    }
     mLastTimeRenderPrepResult = flag; // update last renderPrep result 
 
 #ifdef DEBUG_MSG_RENDERPREPMAIN
