@@ -3,6 +3,8 @@
 
 #include "RenderContextDriver.h"
 
+#include <stdexcept>
+
 #include <arras4_log/Logger.h> // ARRAS_LOG_INFO
 #include <mcrt_computation/common/mcrt_logging/McrtLogging.h>
 #include <mcrt_computation/common/mcrt_logging/TimeStampDebugMsg.h>
@@ -336,18 +338,23 @@ RenderContextDriver::processRdlMessage(const MessageContentConstPtr &msg,
         McrtTimeStamp("rdlMsg resetSceneContextBackup }", "finish resetSceneContextBackup");
     }
 
-    McrtTimeStamp("rdlMsg updateScene {", "rdlMsg updateScene {");
-    {
+    const char* updateTarget = "live scene";
+    try {
+        McrtTimeStamp("rdlMsg updateScene {", "rdlMsg updateScene {");
         MNRY_ASSERT(renderContext && "Cannot apply a scene update without a RenderContext!");
         renderContext->updateScene(rdlMsg->mManifest, rdlMsg->mPayload);
-    }
-    McrtTimeStamp("rdlMsg updateScene }", "finish updateScene");
+        McrtTimeStamp("rdlMsg updateScene }", "finish updateScene");
 
-    McrtTimeStamp("rdlMsg backup {", "start backup");
-    {
+        updateTarget = "scene backup";
+        McrtTimeStamp("rdlMsg backup {", "start backup");
         updateSceneContextBackup(sceneContextBackup, rdlMsg->mManifest, rdlMsg->mPayload);
+        McrtTimeStamp("rdlMsg backup }", "finish backup");
+    } catch (const std::exception& e) {
+        // Either decode may have partially applied a delta. Let the Arras
+        // dispatcher close this session so a reconnect starts from a full scene.
+        throw std::runtime_error("Failed to update " + std::string(updateTarget) +
+                                 " for scene sync " + std::to_string(rdlMsg->mSyncId) + ": " + e.what());
     }
-    McrtTimeStamp("rdlMsg backup }", "finish backup");
 
     scene_rdl2::rdl2::SceneVariables &sceneVars = renderContext->getSceneContext().getSceneVariables();
 
